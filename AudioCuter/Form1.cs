@@ -11,6 +11,8 @@ namespace AudioCuter
         private const int MAX_SECONDS = 10800; // 3小時
         private const int TARGET_MB = 90; // 100 MB
 
+        private const string OutputDir = @".\Output";
+
         private bool _isRunning = false;
 
         public Form1()
@@ -77,27 +79,23 @@ namespace AudioCuter
 
             int bitrate = CalcBitrate(duration, TARGET_MB);
 
-            string outputDir = Path.Combine(Path.GetDirectoryName(inputFile), "Output");
-
-            Directory.CreateDirectory(outputDir);
-
             AppendLog($"Bitrate: {bitrate}k");
             AppendLog("開始處理...");
 
-            await ConvertVideoToAudioWithSplitAsync(ffmpeg, inputFile, outputDir, bitrate, duration);
+            await ConvertVideoToAudioWithSplitAsync(ffmpeg, inputFile, bitrate, duration);
 
             UpdateProgress(100);
             AppendLog("完成");
         }
 
         // 轉音檔 + 切割
-        private async Task ConvertVideoToAudioWithSplitAsync(string ffmpeg, string inputFile, string outputDir, int bitrateKbps, TimeSpan totalDuration)
+        private async Task ConvertVideoToAudioWithSplitAsync(string ffmpeg, string inputFile, int bitrateKbps, TimeSpan totalDuration)
         {
             string nameOnly = Path.GetFileNameWithoutExtension(inputFile);
 
-            Directory.CreateDirectory(outputDir);
+            Directory.CreateDirectory(OutputDir);
 
-            string outputPattern = Path.Combine(outputDir, $"{nameOnly}_%03d.mp3");
+            string outputPattern = Path.Combine(OutputDir, $"{nameOnly}_%03d.mp3");
 
             string args =
                 "-hide_banner -loglevel info " +
@@ -175,11 +173,9 @@ namespace AudioCuter
 
                 string timePart = line.Substring(index + 5, 11);
 
-                if (!TimeSpan.TryParse(timePart, out TimeSpan current))
-                    return;
+                if (!TimeSpan.TryParse(timePart, out TimeSpan current)) return;
 
-                int percent =
-                    (int)((current.TotalSeconds / total.TotalSeconds) * 100);
+                int percent = (int)((current.TotalSeconds / total.TotalSeconds) * 100);
 
                 UpdateProgress(percent);
             }
@@ -248,5 +244,18 @@ namespace AudioCuter
             AppendLog("等待下一個檔案...");
         }
 
+        // 開啟資料夾
+        private void btnDirOpen_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                Directory.CreateDirectory(OutputDir);
+                Process.Start(OutputDir);
+            }
+            catch(Exception ex)
+            {
+                AppendLog(ex.ToString());
+            }
+        }
     }
 }
